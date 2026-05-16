@@ -1,0 +1,113 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Radar Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'radar/css/dashboard.css' %}">
+</head>
+<body>
+  <main class="shell">
+    <section class="hero panel">
+      <div>
+        <p class="eyebrow">ESP32-WROOM · Ultrasonic Door Radar</p>
+        <h1>Home Radar Command Center</h1>
+        <p class="subtitle">Live radar visualization, detection history, and persistent Django database storage for readings posted by your ESP32.</p>
+      </div>
+      <div class="endpoint-card">
+        <span>ESP32 POST endpoint</span>
+        <code>{{ api_data_url }}</code>
+      </div>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel radar-panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Live Sweep</p>
+            <h2>Radar View</h2>
+          </div>
+          <div id="connectionBadge" class="badge badge-muted">Waiting for data</div>
+        </div>
+        <canvas id="radarCanvas" width="920" height="620" aria-label="Radar visualization"></canvas>
+      </article>
+
+      <aside class="side-stack">
+        <article class="panel stat-card highlight">
+          <span>Current Distance</span>
+          <strong id="distanceValue">{% if latest %}{{ latest.distance_cm|floatformat:1 }}{% else %}--{% endif %}</strong>
+          <small>centimeters</small>
+        </article>
+        <article class="panel stat-card">
+          <span>Current Angle</span>
+          <strong id="angleValue">{% if latest %}{{ latest.angle }}{% else %}--{% endif %}</strong>
+          <small>degrees</small>
+        </article>
+        <article class="panel stat-card">
+          <span>Total Detections</span>
+          <strong id="totalValue">{{ stats.total|default:0 }}</strong>
+          <small>stored in database</small>
+        </article>
+        <article class="panel stat-card">
+          <span>Closest Object</span>
+          <strong id="closestValue">{% if stats.closest_distance %}{{ stats.closest_distance|floatformat:1 }}{% else %}--{% endif %}</strong>
+          <small>centimeters</small>
+        </article>
+      </aside>
+    </section>
+
+    <section class="lower-grid">
+      <article class="panel">
+        <div class="panel-header compact">
+          <div>
+            <p class="eyebrow">Database Log</p>
+            <h2>Recent Detections</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Device</th>
+                <th>Angle</th>
+                <th>Distance</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="readingRows">
+              {% for reading in recent %}
+                <tr>
+                  <td>{{ reading.created_at|date:"M d, H:i:s" }}</td>
+                  <td>{{ reading.device }}</td>
+                  <td>{{ reading.angle }}°</td>
+                  <td>{{ reading.distance_cm|floatformat:1 }} cm</td>
+                  <td><span class="chip {{ reading.severity }}">{{ reading.status }}</span></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="empty">No ESP32 readings yet. Power the device and keep the API URL set to <code>/api/data</code>.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel instructions">
+        <p class="eyebrow">PythonAnywhere Ready</p>
+        <h2>How it connects</h2>
+        <ol>
+          <li>Your ESP32 sends JSON to <code>/api/data</code> using the payload already in your sketch.</li>
+          <li>Django validates the angle and distance, then stores each reading in SQLite.</li>
+          <li>This page polls <code>/api/readings</code> and redraws the radar without a page reload.</li>
+        </ol>
+      </article>
+    </section>
+  </main>
+
+  <script src="{% static 'radar/js/radar.js' %}"></script>
+</body>
+</html>
